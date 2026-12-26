@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Auto-Service</title>
+<meta name="claude:search" content="Auto-Service-Tracker: Wartungen und Reparaturen am eigenen Auto eintragen, sehen was als Nächstes fällig ist (nach Kilometern oder Datum) und die Historie ansehen. Hell und dunkel, für Handy gebaut. Ähnlich einem digitalen Scheckheft.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+:root{--bg:#e8ecf0;--card:#fff;--ink:#17212b;--mute:#5d6b79;--line:#cfd7de;--acc:#1f4e8c;--accink:#fff;--ok:#2e7d4f;--soon:#b87f00;--over:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12181f;--card:#1b242d;--ink:#e8eef3;--mute:#93a1ae;--line:#2c3945;--acc:#6aa5ee;--accink:#0c1722;--ok:#5cc08a;--soon:#e6b440;--over:#ee7a6c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12181f;--card:#1b242d;--ink:#e8eef3;--mute:#93a1ae;--line:#2c3945;--acc:#6aa5ee;--accink:#0c1722;--ok:#5cc08a;--soon:#e6b440;--over:#ee7a6c}
+html{scroll-padding-top:env(safe-area-inset-top,0px);touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,summary,label,input,select,textarea,.card{touch-action:manipulation}
+.plak{flex:none;margin:0 auto!important}.topr{gap:0!important}.top h1{margin-right:14px;font-size:clamp(1.05rem,5.2vw,1.5rem);flex:none}.logo{width:30px!important;height:30px!important}.topr{justify-content:flex-end;min-width:0}
+#undo{position:relative;flex:none;width:44px;height:44px;margin:0 6px;padding:0;border-radius:50%;background:#f4f4f4;color:#111;border:3px solid #e8a33d;box-shadow:0 0 0 1px #000;font-size:1.7rem;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center}#undo:disabled{background:#4a4a52;color:#bdbdc4;border-color:#6a6a72;opacity:1}#undo i{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#d62b2b;color:#fff;font:700 .7rem/18px system-ui;text-align:center;font-style:normal}#undo:disabled i{display:none}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#2b2b30;color:#f4f4f4;padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 2px}
+h2{font-size:1.05rem;margin:24px 0 8px}
+.sub{color:var(--mute);margin:0 0 16px}.subrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:0}.subrow .sub{margin:0 0 12px;min-width:0}.dtb{flex:none;width:auto;margin:0 0 10px;padding:6px 12px;border-radius:14px;background:rgba(23,23,27,.85);color:#f4f4f4;border:2px solid #8a8a92;font-size:.82rem;font-weight:700;line-height:1.2;white-space:nowrap}.dtb.m{border-color:#e8a33d;color:#ffd08a}#dtP .ghost{color:var(--acc);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px 14px 4px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.name{font-weight:600}
+.meta{color:var(--mute);font-size:.88rem}
+.tag{font-size:.82rem;font-weight:600;white-space:nowrap}
+.over{color:var(--over)}.soon{color:var(--soon)}.ok{color:var(--ok)}
+.card.over{border-left:5px solid var(--over)}.card.soon{border-left:5px solid var(--soon)}.card.ok{border-left:5px solid var(--ok)}
+label{display:block;font-size:.88rem;color:var(--mute);margin:10px 0 3px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1.35fr 1fr .8fr;gap:8px}
+.three input{min-width:0;height:38px;padding:0 8px;font-size:.88rem;line-height:1.2;-webkit-appearance:none;appearance:none}
+.three input[type=date]{display:flex;align-items:center;text-align:left;font-size:1rem}
+.three input::-webkit-date-and-time-value{text-align:left;min-height:0;margin:0;line-height:normal}
+.three input::-webkit-datetime-edit{padding:0;line-height:normal}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:12px 16px;background:var(--acc);color:var(--accink);width:100%;margin-top:14px;cursor:pointer}
+button.link{background:none;color:var(--mute);width:auto;margin:0;padding:4px 6px;font-weight:400;font-size:.85rem}
+.kml{display:flex;justify-content:space-between;align-items:center;gap:4px}.kml .dots{padding:0 6px;margin:0;font-size:1.6rem;line-height:1;color:#f4f4f4;flex:none}.kml label{margin:0;white-space:nowrap;font-size:.8rem}#kmNote:not(:empty){background:rgba(23,23,27,.82);color:#f0f0f2;padding:7px 10px;border-radius:8px;margin-top:6px!important}
+.km{display:flex;gap:10px;align-items:end}.km>div{flex:1}.km button{width:auto;margin:0}
+.empty{color:var(--mute);padding:8px 0}
+.ghost{background:none;color:var(--acc);border:1.5px dashed var(--acc);margin-top:4px}
+.dots{width:auto;margin:0 0 0 6px;padding:0 6px;background:none;color:var(--mute);font-size:1.4rem;line-height:1;font-weight:700}
+.row .tag{margin-left:auto}
+summary{cursor:pointer;font-weight:600}
+.vr{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:.9rem}
+.vr span:last-child{text-align:right;color:var(--mute)}
+#vw .meta{margin:8px 0}
+#cl .meta{margin:8px 0}
+html{background-color:#141416}
+body{background-color:#141416;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(110,110,116,.13) 0 16px,transparent 16px 48px),repeating-linear-gradient(90deg,rgba(110,110,116,.13) 0 16px,transparent 16px 48px),repeating-linear-gradient(0deg,transparent 0 22px,rgba(165,20,40,.36) 22px 24px,transparent 24px 48px),repeating-linear-gradient(90deg,transparent 0 22px,rgba(165,20,40,.36) 22px 24px,transparent 24px 48px),repeating-linear-gradient(0deg,transparent 0 30px,rgba(230,230,230,.09) 30px 31px,transparent 31px 48px),repeating-linear-gradient(90deg,transparent 0 30px,rgba(230,230,230,.09) 30px 31px,transparent 31px 48px)}
+h1,h2{color:#f4f4f4}
+.sub,.empty,.km label{color:#d2d2d6}
+.ghost{color:#fff;border-color:#e6e6e6}
+textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.it{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:.9rem}
+.it button{flex:none;padding:2px 8px;font-size:1rem}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top h1{display:flex;align-items:center;gap:8px;white-space:nowrap}.logo{width:34px;height:34px;border-radius:8px;flex:none}
+.top-dots{color:#f4f4f4;font-size:1.8rem;padding:0 4px;margin:0}
+.veh{background:var(--bg);color:var(--ink);border:1px solid var(--line);margin-top:8px;text-align:left}
+.veh.on{border-color:var(--acc);border-width:2px}
+#menuP .ghost{color:var(--acc);border-color:var(--acc)}
+.ckh{font-weight:600;margin:14px 0 2px;font-size:.9rem;color:var(--acc)}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;margin:0;border-top:1px solid var(--line);font-size:.92rem;color:var(--ink)}
+.ck input{width:20px;height:20px;margin:1px 0 0;padding:0;flex:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem}
+.box b{display:block;font-size:.78rem;color:var(--mute);font-weight:600;margin-bottom:2px}
+#tuv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 10px;margin:8px 0}
+#tuv .tl{min-width:0}
+.hc{padding:0 0 4px;overflow:hidden}
+.hh{background:#2b2b30;border-bottom:3px solid #8a8a92;color:#f4f4f4;padding:9px 14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.hh>*:first-child{text-align:left}.hh>*:nth-child(2){text-align:center}.hh>*:last-child{text-align:right}
+.hh b{font-size:1rem}
+.hh span{font-size:.85rem;color:#d2d2d6}
+.hc .it{padding:7px 14px}
+#due .card{overflow:hidden}
+#due .row{background:#2b2b30;border-bottom:2px solid #b8b8be;margin:-3px -14px 6px;padding:7px 14px;align-items:center}
+#due .row .name,#due .row .dots{color:#f4f4f4}
+#due .row .tag.ok,#tuv .tag.ok{color:#5cc08a}
+#due .row .tag.soon,#tuv .tag.soon{color:#e6b440}
+#due .row .tag.over,#tuv .tag.over{color:#ee7a6c}
+#tuv{background:#2b2b30}
+#tuv .name{color:#f4f4f4}
+#tuv .meta{color:#d2d2d6}
+#tuv .meta{font-size:.8rem}
+#tuv input{width:128px;flex:none;height:32px;padding:0 6px;font-size:.85rem}
+[hidden]{display:none!important}
+.topr{flex:1;display:flex;align-items:center;gap:6px}
+.delb{background:none;color:var(--over);border:1.5px solid var(--over);font-size:1rem;padding:11px 16px;margin-top:10px}
+.plak{width:52px;height:52px;border-radius:50%;margin:0 auto;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;border:3px solid #fff;box-shadow:0 0 0 2px #000,0 3px 10px rgba(0,0,0,.7);background:#d4d4da;color:#000}
+.plak i{font-style:normal;font-size:.68rem;font-weight:800;letter-spacing:.02em}
+.plak b{font-size:1.2rem;font-weight:900}
+.plak.x{border-color:#c0392b}
+.sel{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:42px;cursor:pointer;color:var(--ink)}
+.sel.ph{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{width:auto;margin:0;padding:6px 10px;border-radius:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:.88rem}
+.chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:.88rem;color:var(--ink)}
+.chk input{width:18px;height:18px;padding:0;flex:none}
+.hl{font-size:.85rem;border-top:1px solid var(--line);padding:5px 0;color:var(--ink)}
+#bk .ghost{color:var(--acc);border-color:var(--acc)}
+.cow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;margin-top:8px}.cow input:first-child{grid-column:1/-1}#co .ghost{color:var(--acc);border-color:var(--acc)}
+.cow input{height:42px;box-sizing:border-box;min-width:0;margin:0}
+.cr{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.cr b,.cr.t span:last-child{white-space:nowrap;margin-left:10px}
+.cr.t{font-weight:700;font-size:1.05rem;border-bottom:0;border-top:3px solid #8a8a92;margin-top:6px;padding-top:9px}
+.prow{display:flex;justify-content:space-between;align-items:center}
+.two>div,.three>div{min-width:0}
+#pt input:not([type=checkbox]){height:46px;box-sizing:border-box}
+#pt input[type=date]{padding:0 10px}
+.three input,.three input[type=date]{height:46px;box-sizing:border-box}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;min-width:0;max-width:100%;width:100%;height:42px;padding:0 10px;text-align:left;font-size:1rem;line-height:normal}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;min-height:0;margin:0;line-height:normal}
+input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit{padding:0;line-height:normal}
+.card.over,.card.soon,.card.ok{color:var(--ink)}
+.top{justify-content:flex-end!important}.top .topr{flex:none!important}.top .plak{margin:0 4px!important}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 14px}.hl2{min-width:0}.hdr h1{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:clamp(1.05rem,5.2vw,1.5rem);margin:0;color:#f4f4f4}.hdr .sub{margin:4px 0 0}.hdr .dtb{margin:0}
+.top{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}.top .topr{display:contents!important}.top .plak{grid-column:2;margin:0!important}.top .rr{grid-column:3;justify-self:end;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="topr"><button class="plak" id="pl" aria-label="TÜV-Plakette"><i id="plM"></i><b id="plY"></b></button><span class="rr"><button id="undo" aria-label="Schritt zurück" disabled>↶<i id="undoN"></i></button><button class="dots top-dots" id="menu" aria-label="Fahrzeug wechseln">⋯</button></span></div></div>
+  <div class="card" id="menuP" hidden></div>
+  <div class="card" id="plP" hidden><label for="tuvIn">TÜV läuft ab im Monat</label><input id="tuvIn" type="month"><div class="meta" id="plInfo" style="padding:8px 0"></div></div>
+  <div class="card" id="bk" hidden><div class="row"><span class="name" id="bkH">Daten</span><button class="dots" id="bkX" aria-label="Schließen">✕</button></div><div class="ckh">Dieses Fahrzeug sichern</div><button id="bkSave">Als HTML-Datei sichern / teilen</button><button class="ghost" id="bkCopy">Text kopieren</button><button class="ghost" id="bkAllB">Alle Fahrzeuge sichern</button><div class="ckh">Daten zu diesem Fahrzeug hinzufügen</div><input id="bkF" type="file" accept=".html,.htm,.json,text/html,application/json"><label for="bkT">oder Text einfügen</label><textarea id="bkT" rows="4"></textarea><button id="bkLoad">Daten hinzufügen</button><div class="meta" id="bkM" style="padding:8px 0">Es wird nichts gelöscht, es werden nur fehlende Einträge ergänzt.</div></div>
+  <div id="toast" role="status"></div>
+  <div class="hdr"><div class="hl2"><h1><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343b"/><stop offset="1" stop-color="#17171b"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="url(#lg)"/>
+<g transform="translate(512 330)">
+ <g transform="rotate(-38)" fill="#f4f4f4"><circle cx="-175" cy="0" r="62"/><circle cx="-175" cy="0" r="24" fill="#26262b"/><rect x="-120" y="-15" width="310" height="30" rx="8"/><rect x="120" y="10" width="26" height="46"/><rect x="160" y="10" width="26" height="34"/></g>
+ <g transform="rotate(38)"><path fill="#d62b2b" fill-rule="evenodd" d="M-190 -16 H110 A64 64 0 1 1 110 16 H-190 Z"/><rect x="185" y="-24" width="52" height="48" fill="#2b2b31"/><circle cx="-185" cy="0" r="14" fill="#26262b"/></g>
+</g>
+<g>
+ <path fill="#f4f4f4" d="M160 790 V715 Q160 680 195 672 L300 650 L385 568 Q405 548 435 548 H625 Q655 548 675 570 L748 650 L835 664 Q868 672 868 705 V790 Z"/>
+ <path fill="#26262b" d="M345 640 L405 585 Q415 577 430 577 H500 V640 Z M530 577 H620 Q632 577 641 586 L700 640 H530 Z"/>
+ <circle cx="300" cy="790" r="74" fill="#17171b"/><circle cx="300" cy="790" r="40" fill="#d62b2b"/><circle cx="300" cy="790" r="14" fill="#f4f4f4"/>
+ <circle cx="728" cy="790" r="74" fill="#17171b"/><circle cx="728" cy="790" r="40" fill="#d62b2b"/><circle cx="728" cy="790" r="14" fill="#f4f4f4"/>
+ <rect x="150" y="705" width="26" height="22" rx="6" fill="#d62b2b"/>
+</g>
+</svg>Auto-Service</h1><p class="sub" id="car"></p></div><button id="dtB" class="dtb" aria-label="Datum"></button></div>
+  <div class="card" id="dtP" hidden><div class="row"><span class="name">Datum</span><button class="dots" id="dtX" aria-label="Schließen">✕</button></div><label for="dtIn">Heutiges Datum</label><input id="dtIn" type="date"><div class="meta">Normalerweise nimmt die App das Datum deines iPhones, das stellt sich selbst um und braucht kein Internet. Ändere es nur, wenn du etwas ausprobieren willst.</div><button id="dtOk">Datum übernehmen</button><button class="ghost" id="dtAuto">Automatisch (Datum vom iPhone)</button></div>
+
+  <div class="km">
+    <div><label for="fz">Fahrzeug</label><input id="fz" placeholder="z. B. Golf 7, 2016"></div>
+    <div><div class="kml"><label for="now">Km-Stand jetzt</label><button class="dots" id="kmMenu" aria-label="Jahresfahrleistung">⋯</button></div><input id="now" type="number" inputmode="numeric" min="0"></div>
+    <button id="saveKm">Speichern</button>
+  </div>
+  <div class="meta" id="kmNote" style="margin:4px 2px 0"></div>
+  <div class="card" id="kmP" hidden><div class="row"><span class="name">Jahresfahrleistung</span><button class="dots" id="kmX" aria-label="Schließen">✕</button></div>
+    <label for="kmYr">Voraussichtlich gefahrene km pro Jahr</label><input id="kmYr" type="number" inputmode="numeric" min="0" placeholder="z. B. 7000">
+    <label class="chk"><input type="checkbox" id="kmOn"><span>Km-Stand automatisch mitrechnen</span></label>
+    <div class="meta" id="kmInfo"></div>
+    <button id="kmOk">Übernehmen</button></div>
+
+  
+  <h2>Als Nächstes fällig</h2>
+  <div id="due"></div>
+  <button class="ghost" id="plus">+ Neue Position hinzufügen</button>
+  <div class="card" id="npP" hidden><label for="np">Name der neuen Position</label><input id="np" placeholder="z. B. Bremsen vorne"><div class="two"><div><label for="npk">Alle ... km</label><input id="npk" type="number" inputmode="numeric" min="0"></div><div><label for="npm">oder alle ... Monate</label><input id="npm" type="number" inputmode="numeric" min="0"></div></div><button id="npAdd">Position anlegen</button></div>
+
+  <details class="card" id="se" style="margin-top:14px">
+    <summary>Service eintragen</summary>
+    <label>Was wurde gemacht?</label>
+    <div class="sel ph" id="sel" role="button" tabindex="0"></div>
+    <div class="chips" id="chips" hidden></div>
+    <div class="three">
+      <div><label for="d">Datum</label><input id="d" type="date"></div>
+      <div><label for="k">Km-Stand</label><input id="k" type="number" inputmode="numeric" min="0"></div>
+      <div><label for="c">Kosten €</label><input id="c" type="number" inputmode="decimal" min="0" step="0.01"></div>
+    </div>
+    <label for="sx">Sonstiges / Neues (Freitext)</label><input id="sx" placeholder="z. B. Spurstange neu">
+    <label class="chk"><input type="checkbox" id="sxp"><span>Auch oben als Position übernehmen</span></label>
+    <label for="w">Werkstatt / Notiz</label><input id="w">
+    <button id="add">Service speichern</button>
+  </details>
+
+  <details class="card" id="vw">
+    <summary>Original-Serviceintervalle (Hersteller)</summary>
+    <label>Hersteller wählen</label>
+    <div class="chips" id="brands"></div>
+    <div id="vwlist"></div>
+    <p class="meta">Richtwerte, je nach Modell und Motor verschieden. Maßgeblich sind Serviceplan, Serviceanzeige und der Händler (Fahrgestellnummer). Bei Mercedes und Opel nennen die Quellen kaum feste Zahlen, dort sind die Angaben grob.</p>
+  </details>
+
+  <details class="card" id="cl">
+    <summary>Inspektions-Checkliste</summary>
+    <div id="cllist"></div>
+    <button class="ghost" id="clreset">Haken zurücksetzen</button>
+    <p class="meta">Typischer Ablauf einer Inspektion, kein offizieller Werkstattplan. Deine Haken bleiben gespeichert, bis du sie zurücksetzt.</p>
+  </details>
+
+  <details class="card" id="co">
+    <summary>Monatliche Kosten <span class="meta" id="coSum"></span></summary>
+    <div id="coB"></div>
+  </details>
+  <details class="card" id="pt">
+    <summary>Teile Historie</summary>
+    <label for="pnm">Teil</label><input id="pnm" placeholder="z. B. Downpipe">
+    <div class="two"><div><label for="pbr">Hersteller / Marke</label><input id="pbr"></div><div><label for="pnr">Artikelnummer</label><input id="pnr"></div></div>
+    <div class="two"><div><label for="pdt">Datum</label><input id="pdt" type="date"></div><div><label for="ppr">Preis €</label><input id="ppr" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
+    <label for="pkm">Km-Stand beim Einbau</label><input id="pkm" type="number" inputmode="numeric" min="0">
+    <label for="pno">Notiz / Änderung</label><input id="pno" placeholder="z. B. Eintragung nötig, Stage 2">
+    <button id="pAdd">Teil speichern</button>
+    <div class="ckh">Meine Teile</div>
+    <div class="meta" id="psum"></div>
+    <div id="plist"></div>
+  </details>
+
+  <h2>Verlauf</h2>
+  <div id="hist"></div>
+</main>
+<p class="meta" id="ver" style="text-align:center;margin:18px 0 8px;color:#d2d2d6">Version 26.12.2026 · Stand 3</p>
+<script>
+const DEF={"Öl + Filter":[8000,0],"Pollenfilter":[0,12],"Luftfilter":[0,12],"Benzinfilter":[30000,0],"Zündkerzen":[20000,36],"Bremsen reinigen":[0,12],"Kühlmittel G13":[0,60],"Kurbelgehäuseentlüftung (KGE)":[50000,72],"Bremsflüssigkeit":[0,24],"Getriebeöl":[60000,48],"TÜV / HU":[0,24],"Reifenwechsel":[0,6]};
+let S={car:"",km:0,items:[],iv:{}};let DB={cur:0,list:[S]};
+try{const r=localStorage.getItem("autoservice");if(r){const j=JSON.parse(r);if(j.list&&j.list.length){DB=j;S=DB.list[DB.cur]||DB.list[0]}else Object.assign(S,j)}}catch(e){}
+const $=id=>document.getElementById(id);
+function NOW(){return DB.dateOv?new Date(DB.dateOv+"T12:00:00"):new Date()}
+let UL=null,UH=[],UT=0;
+const save=()=>{let j;try{j=JSON.stringify(DB);localStorage.setItem("autoservice",j)}catch(e){}
+  if(UL!==null&&j&&j!==UL){const n=Date.now();if(n-UT>1200){UH.push(UL);if(UH.length>3)UH.shift()}UT=n;UL=j;undoBtn()}};
+function undoBtn(){const b=document.getElementById("undo");if(b){b.disabled=!UH.length;const n=document.getElementById("undoN");if(n)n.textContent=UH.length;b.title=UH.length?"Zurück ("+UH.length+")":"Nichts zum Zurücknehmen"}}
+function toast(t){const e=document.getElementById("toast");if(!e)return;e.textContent=t;e.className="on";clearTimeout(toast.t);toast.t=setTimeout(()=>e.className="",1800)}
+if(!S.seeded&&!S.items.length){
+  S.seeded=1;S.car="VW Polo 6C GTI";S.km=102387;
+  const N={o:"Ölfilter",m:"Motoröl",p:"Pollenfilter",b:"Benzinfilter",l:"Luftfilter",z:"Zündkerzen",f:"Bremsflüssigkeit",g:"Getriebeöl",h:"Getriebeöl Zusatz"};
+  const R=[["2018-01-03",14193,"omp",""],["2018-06-29",24408,"omp",""],["2019-04-24",34177,"omplgh",""],["2019-10-26",42856,"z",""],["2019-12-27",44743,"omf",""],["2020-08-01",53194,"ompbl",""],["2021-03-27",61601,"omplf","Bremse hinten"],["2022-03-12",71922,"ompblz","Bremse gereinigt, Motoröl Spülung, Sommerreifen neu"],["2022-08-20",74203,"","Öl Abschiede"],["2023-03-28",80060,"omf","Bremsbeläge hinten"],["2024-03-24",84084,"omp",""],["2025-01-07",87600,"omp","Bremse vorne"],["2026-01-31",95458,"om",""],["2026-03-09",96100,"z","Bremse gereinigt, Winterreifen neu, Heckklappendämpfer"],["2026-04-12",96666,"fg","HG Motorsport: LLK, Downpipe, Ansaugung, Klappen-AGA und Zündspulen. Wasserpumpe, Wasserkühler, Klimakondensator, G13, Getriebeöl, Bremsflüssigkeit inkl. Kupplungsöl. Sachs Performance Kupplung"],["2026-12-09",102387,"ompl","TM400 eingebaut, KGE neu, SUV neu"]];
+  R.forEach(([d,k,s,w])=>{[...s].forEach(c=>S.items.push({n:N[c],d,k,c:"",w:""}));if(w)S.items.push({n:"Sonstiges",d,k,c:"",w})});
+  save();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>Number(n).toLocaleString("de-DE");
+const fd=s=>s?new Date(s+"T00:00:00").toLocaleDateString("de-DE"):"Ohne Datum";
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+if(!S.m1){S.m1=1;if(!S.items.some(x=>x.n==="Bremsen reinigen"))S.items.push({n:"Bremsen reinigen",d:"2022-03-12",k:71922,c:"",w:""},{n:"Bremsen reinigen",d:"2026-03-09",k:96100,c:"",w:""});S.iv={};save()}
+if(!S.m2){S.m2=1;const seen={};S.items=S.items.filter(x=>{if(x.n==="Motoröl"||x.n==="Ölfilter"){x.n="Öl + Filter";const key=x.d+"|"+x.k;if(seen[key])return false;seen[key]=1}return true});save()}
+if(!S.m3){S.m3=1;if(!S.items.some(x=>x.n==="Kurbelgehäuseentlüftung (KGE)"))S.items.push({n:"Kurbelgehäuseentlüftung (KGE)",d:"2026-12-09",k:102387,c:"",w:""});save()}
+if(!S.m4){S.m4=1;if(!S.items.some(x=>x.n==="Kühlmittel G13"))S.items.push({n:"Kühlmittel G13",d:"2026-04-12",k:96666,c:"",w:""});save()}
+$("d").value=iso(NOW());
+if(!S.m5){S.m5=1;S.pos=[];S.items.forEach(x=>{if(x.n!=="Sonstiges"&&!S.pos.includes(x.n))S.pos.push(x.n)});save()}
+S.pos=S.pos||[];
+let SEL=[],OPENSEL=false;
+
+const canon=n=>n.trim().replace(/\s+/g," ");
+function drawSel(){
+  const s=$("sel");s.className="sel"+(SEL.length?"":" ph");
+  s.textContent=SEL.length?SEL.join(", "):"Positionen antippen und wählen …";
+  const c=$("chips");c.hidden=!OPENSEL;
+  c.innerHTML=S.pos.length?S.pos.map((p,i)=>`<button type="button" class="chip ${SEL.includes(p)?"on":""}" data-i="${i}">${esc(p)}</button>`).join(""):`<span class="meta">Noch keine Positionen. Lege oben eine neue Position an.</span>`;
+}
+$("sel").onclick=()=>{OPENSEL=!OPENSEL;drawSel()};
+$("chips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const p=S.pos[+b.dataset.i];SEL=SEL.includes(p)?SEL.filter(x=>x!==p):[...SEL,p];drawSel()};
+$("plus").onclick=()=>{$("npP").hidden=!$("npP").hidden;if(!$("npP").hidden)$("np").focus()};
+$("npAdd").onclick=()=>{const n=canon($("np").value);if(!n){$("np").focus();return}
+  if(!S.pos.some(p=>p.toLowerCase()===n.toLowerCase()))S.pos.push(n);
+  const ik=+$("npk").value||0,im=+$("npm").value||0;if(ik||im)S.iv[n]=[ik,im];
+  ["np","npk","npm"].forEach(i=>$(i).value="");$("npP").hidden=true;save();render()};
+const today0=()=>{const d=NOW();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function setKm(v){S.km=v;if(S.auto){S.auto.base=v;S.auto.at=today0()}}
+function autoCalc(c){const a=c.auto;if(!a||!a.on||!(+a.yr>0))return null;const days=Math.max(0,Math.floor((new Date(today0()+"T00:00:00")-new Date(a.at+"T00:00:00"))/864e5));return Math.round(+a.base+(+a.yr)/365*days)}
+function autoKm(r){let ch=false;DB.list.forEach(c=>{const e=autoCalc(c);if(e!==null&&e!==c.km){c.km=e;ch=true}});
+  if(ch){try{const j=JSON.stringify(DB);localStorage.setItem("autoservice",j);if(UL!==null)UL=j}catch(e){}}
+  if(r)render()}
+function drawDt(){const d=NOW(),b=$("dtB");if(!b)return;b.textContent="📅 "+d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"})+(DB.dateOv?" (manuell)":"");b.className="dtb"+(DB.dateOv?" m":"")}
+$("dtB").onclick=()=>{const P=$("dtP");P.hidden=!P.hidden;if(!P.hidden)$("dtIn").value=today0()};
+$("dtX").onclick=()=>{$("dtP").hidden=true};
+$("dtOk").onclick=()=>{const v=$("dtIn").value;if(!v)return;const t=new Date();const iso0=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");DB.dateOv=v===iso0?"":v;save();autoKm(false);$("dtP").hidden=true;render();toast(DB.dateOv?"Datum manuell gesetzt":"Datum automatisch")};
+$("dtAuto").onclick=()=>{DB.dateOv="";save();autoKm(false);$("dtP").hidden=true;render();toast("Datum automatisch ✓")};
+function drawKmNote(){drawDt();const a=S.auto;const e=document.getElementById("kmNote");if(!e)return;
+  e.textContent=a&&a.on&&+a.yr>0?`≈ geschätzt: ${fmt(+a.yr)} km pro Jahr, gerechnet ab ${fd(a.at)} (${fmt(+a.base)} km). Echten Stand eintragen und speichern, dann startet die Rechnung neu.`:""}
+function kmInfo(){const a=S.auto,i=$("kmInfo");const y=+$("kmYr").value||0;
+  i.textContent=y>0?`Das sind etwa ${fmt(Math.round(y/365))} km pro Tag und ${fmt(Math.round(y/12))} km pro Monat. Die App rechnet täglich von deinem letzten Stand aus weiter.`:"Trage zum Beispiel 7000 ein."}
+$("kmMenu").onclick=()=>{const P=$("kmP");P.hidden=!P.hidden;if(!P.hidden){const a=S.auto||{};$("kmYr").value=a.yr||"";$("kmOn").checked=!!a.on;kmInfo()}};
+$("kmX").onclick=()=>{$("kmP").hidden=true};$("kmYr").oninput=kmInfo;
+$("kmOk").onclick=()=>{const y=+$("kmYr").value||0,on=$("kmOn").checked&&y>0;S.auto={yr:y,on,base:+S.km||0,at:today0()};save();$("kmP").hidden=true;render();toast(on?"Hochrechnung an: "+fmt(y)+" km pro Jahr":"Hochrechnung aus")};
+$("saveKm").onclick=()=>{S.car=$("fz").value.trim();setKm(+$("now").value||0);save();render()};
+$("add").onclick=()=>{
+  const sx=canon($("sx").value),d=$("d").value||iso(NOW()),k=+$("k").value||0,c=$("c").value,w=$("w").value.trim();
+  if(!SEL.length&&!sx){OPENSEL=true;drawSel();$("sel").scrollIntoView({block:"center"});return}
+  let note=w,first=true;
+  const put=(n,txt)=>{S.items.push({n,d,k,c:first?c:"",w:txt||""});first=false};
+  SEL.forEach(p=>{put(p,note);note=""});
+  if(sx){if($("sxp").checked){const ex=S.pos.find(p=>p.toLowerCase()===sx.toLowerCase());if(!ex)S.pos.push(sx);put(ex||sx,note)}else put("Sonstiges",sx+(note?" · "+note:""))}
+  if(k>S.km)setKm(k);
+  SEL=[];OPENSEL=false;["sx","k","c","w"].forEach(i=>$(i).value="");$("sxp").checked=false;
+  save();render();
+  const b=$("add");b.textContent="Gespeichert ✓";setTimeout(()=>b.textContent="Service speichern",1500);
+};
+function del(i){S.items.splice(i,1);save();render()}
+window.del=del;
+
+let OPEN=null,DELP=false;
+window.openIv=i=>{const n=window.ROWS[i].n;OPEN=OPEN===n?null:n;DELP=false;render()};
+window.saveIv=i=>{const o=window.ROWS[i].n,n=canon($("rn").value)||o;
+  S.iv[o]=[+$("ek").value||0,+$("em").value||0];S.pn=S.pn||{};S.pn[o]=$("pn").value.trim();
+  if(n!==o){if(S.pos.some(p=>p.toLowerCase()===n.toLowerCase()&&p!==o)){$("rn").focus();return}
+    S.pos[S.pos.indexOf(o)]=n;S.items.forEach(x=>{if(x.n===o)x.n=n});S.iv[n]=S.iv[o];delete S.iv[o];if(S.pn[o]!==undefined){S.pn[n]=S.pn[o];delete S.pn[o]}SEL=SEL.map(p=>p===o?n:p)}
+  OPEN=null;save();render()};
+window.delPos=i=>{const o=window.ROWS[i].n;if(!DELP){DELP=true;render();return}
+  S.pos=S.pos.filter(p=>p!==o);SEL=SEL.filter(p=>p!==o);delete S.iv[o];if(S.pn)delete S.pn[o];OPEN=null;DELP=false;save();render()};
+let HE=-1,HD=-1;
+function keepRender(){const ids=["rn","ek","em","pn"],v={};ids.forEach(i=>{const e=document.getElementById(i);if(e)v[i]=e.value});render();ids.forEach(i=>{const e=document.getElementById(i);if(e&&i in v)e.value=v[i]})}
+window.hOpen=j=>{HE=j;HD=-1;keepRender()};
+window.hSave=j=>{const x=S.items[j];x.d=$("h_d").value;x.k=+$("h_k").value||0;x.c=$("h_c").value;x.w=$("h_w").value.trim();HE=-1;save();keepRender()};
+window.hClear=j=>{const x=S.items[j];x.w="";x.c="";HE=-1;save();keepRender()};
+window.hDel=j=>{if(HD!==j){HD=j;keepRender();return}S.items.splice(j,1);HE=-1;HD=-1;save();keepRender()};
+function editHTML(r,i){const n=r.n,v=S.iv[n]||DEF[n]||[0,0];
+  const hist=S.items.filter(x=>x.n===n).sort((a,b)=>b.d.localeCompare(a.d)||(b.k-a.k));
+  return `<label for="rn">Oberbegriff (hier umbenennen)</label><input id="rn" value="${esc(n)}"><div class="two"><div><label for="ek">Alle ... km</label><input id="ek" type="number" inputmode="numeric" min="0" value="${v[0]||""}"></div><div><label for="em">oder alle ... Monate</label><input id="em" type="number" inputmode="numeric" min="0" value="${v[1]||""}"></div></div><label for="pn">Artikelnummer(n) der Teile</label><textarea id="pn" rows="2" placeholder="Nummern, Hersteller, Notizen">${esc((S.pn||{})[n]||"")}</textarea><div class="ckh">Historie</div>${hist.length?hist.map(x=>{const j=S.items.indexOf(x);const eur=Number(x.c||0).toLocaleString("de-DE",{minimumFractionDigits:2})+" €";
+    if(HE===j)return `<div class="hl ped"><div class="three"><div><label>Datum</label><input id="h_d" type="date" value="${x.d||""}"></div><div><label>Km</label><input id="h_k" type="number" inputmode="numeric" value="${x.k||""}"></div><div><label>Kosten €</label><input id="h_c" type="number" inputmode="decimal" step="0.01" value="${x.c||""}"></div></div><label>Zusatz / Notiz</label><input id="h_w" value="${esc(x.w||"")}"><button onclick="hSave(${j})">Übernehmen</button><button class="ghost" onclick="hClear(${j})">Zusatz entfernen</button><div class="prow"><button class="link" onclick="HE=-1;HD=-1;render()">Schließen</button><button class="link" onclick="hDel(${j})">${HD===j?"Wirklich löschen? Nochmal tippen":"Eintrag löschen ✕"}</button></div></div>`;
+    return `<div class="hl" style="cursor:pointer" onclick="hOpen(${j})">${fd(x.d)}${x.k?" · "+fmt(x.k)+" km":""}${x.c?" · "+eur:""}${x.w?" · "+esc(x.w):""}</div>`}).join(""):`<div class="meta">Noch keine Einträge.</div>`}<button onclick="saveIv(${i})">Speichern</button><button class="delb" onclick="delPos(${i})">${DELP?"Wirklich löschen? Nochmal tippen":"Position löschen"}</button>`}
+function histHTML(){
+  const G={};S.items.forEach((x,i)=>{(G[x.d]=G[x.d]||[]).push([x,i])});
+  const days=Object.keys(G).sort().reverse();
+  if(!days.length)return `<div class="empty">Noch keine Einträge.</div>`;
+  const eur=v=>Number(v).toLocaleString("de-DE",{minimumFractionDigits:2})+" €";
+  return days.map(d=>{const g=G[d];const km=Math.max(...g.map(([x])=>+x.k||0));const sum=g.reduce((s,[x])=>s+(+x.c||0),0);
+    return `<div class="card hc"><div class="hh"><b>${fd(d)}</b><span>${km?fmt(km)+" km":""}</span><span>${sum?eur(sum):""}</span></div>`+g.map(([x,i])=>{const s=x.n==="Sonstiges";return `<div class="it"><span>${s?"":`<b>${esc(x.n)}</b>`}${x.w?(s?"":" · ")+esc(x.w):""}${x.c?" · "+eur(x.c):""}</span><button class="link" onclick="del(${i})" aria-label="Löschen">✕</button></div>`}).join("")+`</div>`}).join("")
+}
+function render(){
+  drawPlak();drawSel();drawBr();drawParts();drawCo();$("car").textContent=S.car||"Trag dein Fahrzeug und den Km-Stand ein.";
+  $("fz").value=S.car;$("now").value=S.km||"";drawKmNote();
+  const today=NOW();today.setHours(0,0,0,0);
+  const last={};
+  S.items.forEach(x=>{const o=last[x.n];if(!o||x.d>o.d||(x.d===o.d&&x.k>=o.k))last[x.n]=x});
+  const rows=S.pos.map(n=>{
+    const x=last[n]||{n,d:"",k:0};const [ik,im]=S.iv[n]||DEF[n]||[0,0];
+    let st=0,txt=[];
+    if(x.d&&ik&&x.k){const left=x.k+ik-S.km;txt.push(left<=0?`${fmt(-left)} km überfällig`:`in ${fmt(left)} km (bei ${fmt(x.k+ik)} km)`);st=Math.max(st,left<=0?2:left<=1000?1:0)}
+    if(x.d&&im){const dd=new Date(x.d+"T00:00:00");dd.setMonth(dd.getMonth()+im);const days=Math.round((dd-today)/864e5);txt.push(days<0?`${-days} Tage überfällig`:`bis ${dd.toLocaleDateString("de-DE")}`);st=Math.max(st,days<0?2:days<=30?1:0)}
+    return {n,x,st,txt:x.d?(txt.join("<br>")||"Kein Intervall"):"Noch nichts eingetragen",none:!x.d||(!ik&&!im),sort:st}
+  }).sort((a,b)=>b.sort-a.sort);
+  window.ROWS=rows;const cls=["ok","soon","over"],lab=["Passt","Bald","Fällig"];
+  $("due").innerHTML=rows.length?rows.map((r,i)=>`<div class="card ${cls[r.st]}"><div class="row"><span class="name">${esc(r.n)}</span><span class="tag ${cls[r.st]}">${r.none?"–":lab[r.st]}</span><button class="dots" onclick="openIv(${i})" aria-label="Mehr">⋯</button></div><div class="pair"><div class="box"><b>Gemacht</b>${r.x.d?fd(r.x.d)+(r.x.k?`<br>${fmt(r.x.k)} km`:""):"–"}</div><div class="box ${r.none?"":cls[r.st]}"><b>Fällig</b>${r.txt}</div></div>${OPEN===r.n?editHTML(r,i):""}</div>`).join(""):`<div class="empty">Noch keine Positionen. Tippe unten auf „+ Neue Position hinzufügen“.</div>`;
+  $("hist").innerHTML=histHTML();
+}
+const CL=[["Motor & Motorraum",["Motoröl ablassen, Ölfilter tauschen, neues Öl einfüllen","Ölstand prüfen","Sichtprüfung: Motor, Getriebe, Kühlsystem auf Undichtigkeiten","Keilrippenriemen: Sichtprüfung","Kühlmittelstand und Frostschutz prüfen","Bremsflüssigkeitsstand prüfen","Scheibenwaschwasser auffüllen","Batterie prüfen","Luft- und Pollenfilter: Zustand prüfen, nach Plan tauschen","Zündkerzen und Bremsflüssigkeit: nach Plan tauschen"]],["Fahrwerk & Unterboden",["Bremsbeläge und Scheiben vorn und hinten: Dicke und Verschleiß","Bremsleitungen und -schläuche: Sichtprüfung","Achsmanschetten, Spurstangenköpfe, Querlenker: Sichtprüfung und Spiel","Stoßdämpfer: Sichtprüfung auf Dichtheit","Auspuffanlage: Sichtprüfung","Unterboden und Karosserie: Sichtprüfung","Kupplung und Getriebe: auf Dichtheit prüfen"]],["Räder & Reifen",["Reifen: Profil, Alter, Beschädigungen","Reifendruck einstellen","Radschrauben: Anzugsmoment prüfen"]],["Elektrik & Abschluss",["Beleuchtung komplett prüfen","Scheibenwischer, Waschanlage, Hupe prüfen","Fehlerspeicher auslesen","Service-Intervallanzeige zurücksetzen","Probefahrt","Eintrag im Service-Heft und hier in der App"]]];
+function drawCl(){S.chk=S.chk||{};$("cllist").innerHTML=CL.map((g,gi)=>`<div class="ckh">${g[0]}</div>`+g[1].map((t,i)=>{const id=gi+"-"+i;return `<label class="ck"><input type="checkbox" data-id="${id}" ${S.chk[id]?"checked":""}><span>${t}</span></label>`}).join("")).join("")}
+$("cllist").addEventListener("change",e=>{if(e.target.dataset.id){S.chk[e.target.dataset.id]=e.target.checked;save()}});
+$("clreset").onclick=()=>{S.chk={};document.querySelectorAll("#cllist input[type=checkbox]").forEach(c=>c.checked=false);save();drawCl();toast("Haken zurückgesetzt ✓")};
+let MENU=false,DEL=false;
+const EMPTY=()=>({car:"",km:0,items:[],iv:{},seeded:1,m1:1,m2:1,m3:1,m4:1,m5:1,pos:[],parts:[],brand:"",chk:{}});
+function drawMenu(){const p=$("menuP");p.hidden=!MENU;if(!MENU)return;p.innerHTML=DB.list.map((c,i)=>`<button class="veh ${i===DB.cur?"on":""}" onclick="pickCar(${i})">${esc(c.car||"Fahrzeug "+(i+1))}${i===DB.cur?" ✓":""}</button>`).join("")+`<button class="ghost" onclick="newCar()">+ Neues Fahrzeug</button><button class="ghost" onclick="openBk()">Daten sichern / laden</button><button class="link" onclick="delCar()">${DEL?"Wirklich löschen? Nochmal tippen":"Dieses Fahrzeug löschen"}</button>`}
+$("menu").onclick=()=>{MENU=!MENU;DEL=false;$("plP").hidden=true;closeBk();drawMenu()};
+window.pickCar=i=>{SEL=[];DB.cur=i;S=DB.list[i];S.pos=S.pos||[];MENU=false;save();drawMenu();render();drawCl()};
+window.newCar=()=>{SEL=[];S=EMPTY();DB.list.push(S);DB.cur=DB.list.length-1;MENU=false;save();drawMenu();render();drawCl();$("fz").focus()};
+window.delCar=()=>{if(!DEL){DEL=true;drawMenu();return}SEL=[];if(DB.list.length>1){DB.list.splice(DB.cur,1);DB.cur=0;S=DB.list[0]}else{S=EMPTY();DB.list=[S];DB.cur=0}DEL=false;MENU=false;save();drawMenu();render();drawCl()};
+function drawPlak(){const v=S.tuv||"",b=$("pl"),y=$("plY"),m=$("plM");b.className="plak";b.style.color="#111";
+  if(!v){b.style.background="#d4d4da";m.textContent="TÜV";y.textContent="?";$("plInfo").textContent="Noch kein Termin eingetragen.";$("tuvIn").value="";return}
+  const [yy,mm]=v.split("-").map(Number);const end=new Date(yy,mm,0);const today=NOW();today.setHours(0,0,0,0);const days=Math.round((end-today)/864e5);
+  const C=["#2271b3","#f0cf20","#8e4a2f","#e79bb0","#57a639","#ed760e"],ci=(((yy-2026)%6)+6)%6;
+  b.style.background=C[ci];b.style.color=(ci===0||ci===2)?"#fff":"#111";m.textContent=mm;y.textContent=String(yy).slice(2);if(days<0)b.classList.add("x");
+  const mon=end.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+  $("plInfo").textContent=days<0?`Abgelaufen seit ${-days} Tagen (${mon})`:`Läuft ab: ${mon} · in ${days>=90?Math.round(days/30.4)+" Monaten":days+" Tagen"}`;$("tuvIn").value=v}
+$("pl").onclick=()=>{$("plP").hidden=!$("plP").hidden;MENU=false;$("menuP").hidden=true};
+$("tuvIn").onchange=()=>{S.tuv=$("tuvIn").value;save();drawPlak()};
+const BR={
+"VW":[["Öl + Filter","flexibel (LongLife): max. 30.000 km / 2 Jahre · fest: 15.000 km / 1 Jahr"],["Inspektion","nach Serviceanzeige, max. ca. 30.000 km / 2 Jahre"],["Pollenfilter","bei der Inspektion, meist alle 2 Jahre (modellabhängig)"],["Luftfilter","ca. 60.000–90.000 km"],["Zündkerzen","ca. 60.000 km (Benziner, modellabhängig)"],["Bremsflüssigkeit","alle 2 Jahre (bei manchen Neuwagen erstmals nach 3 Jahren)"],["Kraftstofffilter","nach Serviceplan (Diesel), Benziner meist ohne festen Wechsel"],["DSG-/Getriebeöl","DSG oft ca. 60.000 km, Schaltgetriebe meist kein fester Wechsel"],["Zahnriemen","je nach Motor, oft ab ca. 120.000 km oder nach 5–6 Jahren"],["Steuerkette","kein Intervall"],["Keilrippenriemen","Sichtprüfung, Wechsel nach Zustand"],["Kühlmittel","Langzeit-Kühlmittel, meist kein fester Wechsel"],["Bremsbeläge / Scheiben","nach Verschleiß"]],
+"BMW":[["Service (Condition Based Service)","nach Anzeige, Obergrenze ca. 30.000 km / 24 Monate (ältere Modelle bis 25.000 km)"],["Motoröl","nach Anzeige, gleiche Obergrenze"],["Mikrofilter (Innenraum)","beim Ölwechsel"],["Luftfilter","bei jedem 2. Ölwechsel"],["Zündkerzen","bei jedem 2. Ölwechsel (z. B. 1er E8x), sonst nach Anzeige"],["Bremsflüssigkeit","nach Anzeige, üblich alle 2 Jahre"],["Fahrzeug-Check","bei jedem Service"],["Kraftstofffilter","nach Anzeige (z. B. 1er F20/F21 beim Service)"],["Getriebeöl","kein fester Wechsel, oft als „Lifetime“ angegeben"],["Kühlmittel","nach Herstellerangabe / Anzeige"],["Bremsbeläge","nach Verschleiß (Sensor)"]],
+"Mercedes":[["Service A / B","im Wechsel, ca. alle 25.000 km oder 12 Monate (ASSYST PLUS entscheidet)"],["Service A","Motoröl + Ölfilter, Flüssigkeiten und Funktionen prüfen, Sichtprüfung der Bremsen"],["Service B","zusätzlich Bremsen, Achsen, Lenkung, Unterboden, Keilrippenriemen, meist Innenraumfilter"],["Bremsflüssigkeit","üblich alle 2 Jahre"],["Zündkerzen","motor- und laufleistungsabhängig, nach Serviceplan"],["Luftfilter","nach mehreren Zehntausend km, nach Serviceplan"],["Automatikgetriebeöl","nach Getriebecode und Laufleistung"],["Kühlmittel","Langzeit, baureihenabhängig"],["Kraftstofffilter (Diesel)","nach Laufleistung / Zeit, Serviceplan"]],
+"Opel":[["Inspektion","meist ca. 15.000–20.000 km oder 12 Monate (je nach Modell, Serviceanzeige beachten)"],["Motoröl + Ölfilter","bei jeder Inspektion"],["Innenraumfilter","jährlich"],["Luftfilter","nach Serviceplan, oft ca. 30.000–60.000 km"],["Kraftstofffilter","nach Serviceplan (Diesel häufiger)"],["Zündkerzen","ca. 60.000 km (Benziner)"],["Bremsflüssigkeit","alle 2 Jahre"],["Zahnriemen + Wasserpumpe","motorabhängig, oft ca. 150.000 km oder 5–10 Jahre"],["Starterbatterie","Zustand prüfen, Wechsel nach Bedarf"],["Bremsbeläge","nach Verschleiß"]]
+};
+function drawBr(){$("brands").innerHTML=Object.keys(BR).map(b=>`<button type="button" class="chip ${S.brand===b?"on":""}" data-b="${b}">${b}</button>`).join("");
+  $("vwlist").innerHTML=S.brand&&BR[S.brand]?BR[S.brand].map(r=>`<div class="vr"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join(""):`<div class="meta" style="padding:6px 0">Tippe oben auf einen Hersteller.</div>`}
+$("brands").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;S.brand=S.brand===b.dataset.b?"":b.dataset.b;save();drawBr()};
+const CW=[["Ölservice (Öl + Filter)",100,8000],["Reifen (Satz)",600,40000],["Bremsen (Beläge + Scheiben)",450,50000],["Zündkerzen, Luft-, Pollen-, Benzinfilter",200,30000],["Kupplung, Riemen, Sonstiges (Rücklage)",1500,100000]];
+const nm=v=>parseFloat(String(v==null?"":v).replace(",","."))||0;
+const eu=v=>v.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+function coGet(){S.co=S.co||{};const c=S.co;if(!c.w)c.w=CW.map(x=>x.slice());return c}
+function drawCo(){const c=coGet();
+  const f=(id,l,v,ph)=>`<div><label for="${id}">${l}</label><input id="${id}" type="number" inputmode="decimal" step="any" min="0" placeholder="${ph||""}" value="${v==null?"":v}"></div>`;
+  $("coB").innerHTML=`<div class="two">${f("co_km","Km pro Monat",c.km,"z. B. 1000")}${f("co_ins","Versicherung € / Monat",c.ins)}</div>
+  <div class="two">${f("co_tax","Kfz-Steuer € / Jahr",c.tax)}${f("co_hu","TÜV + AU € / 2 Jahre",c.hu==null?130:c.hu)}</div>
+  <div class="two">${f("co_fp","Sprit € pro Liter",c.fp,"z. B. 1,80")}${f("co_cs","Verbrauch L / 100 km",c.cs,"z. B. 8,5")}</div>
+  <div class="two">${f("co_rate","Rate / Leasing € / Mon.",c.rate)}${f("co_oth","Sonstiges € / Monat",c.oth)}</div>
+  <div class="ckh">Verschleiß (grobe Schätzwerte, anpassbar)</div>
+  ${c.w.map((x,i)=>`<div class="cow"><input class="cw" data-i="${i}" data-f="0" value="${esc(x[0])}" aria-label="Name"><input class="cw" data-i="${i}" data-f="1" type="number" inputmode="decimal" step="any" value="${x[1]}" placeholder="Preis in €" aria-label="Preis in Euro"><input class="cw" data-i="${i}" data-f="2" type="number" inputmode="numeric" value="${x[2]}" placeholder="hält km" aria-label="Haltbarkeit in km"><button class="link" onclick="coDel(${i})" aria-label="Zeile löschen">✕</button><div class="meta cwr" id="cwr${i}" style="grid-column:1/-1"></div></div>`).join("")}
+  <div class="meta" style="margin-top:4px">Je Zeile: Teil, Preis in € und Haltbarkeit in km. Darunter siehst du die Kosten pro km und pro Monat.</div>
+  <button class="ghost" onclick="coAdd()">+ Zeile hinzufügen</button>
+  <div class="ckh">Ergebnis (alle Werte in € pro Monat)</div><div id="coR"></div>`;
+  $("coB").oninput=e=>{const t=e.target;
+    if(t.classList.contains("cw")){const r=c.w[+t.dataset.i],k=+t.dataset.f;r[k]=k?t.value:t.value}
+    else if(t.id&&t.id.startsWith("co_"))c[t.id.slice(3)]=t.value;
+    save();coCalc()};
+  coCalc()}
+window.coDel=i=>{coGet().w.splice(i,1);save();drawCo()};
+window.coAdd=()=>{coGet().w.push(["Neues Teil",0,50000]);save();drawCo()};
+function coCalc(){const c=coGet(),km=nm(c.km)||(S.auto&&S.auto.on?nm(S.auto.yr)/12:0);
+  const fuel=km/100*nm(c.cs)*nm(c.fp);
+  const wl=c.w.map(x=>nm(x[2])>0?nm(x[1])/nm(x[2]):0),wear=wl.reduce((t,x)=>t+x,0)*km;
+  const ct=v=>(v*100).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}),kmt=km.toLocaleString("de-DE");
+  wl.forEach((v,i)=>{const e=document.getElementById("cwr"+i);if(e)e.textContent=v>0?`${nm(c.w[i][1])} € ÷ ${nm(c.w[i][2]).toLocaleString("de-DE")} km = ${ct(v)} ct/km · × ${kmt} km/Monat = ${eu(v*km)} pro Monat`:"Preis und km eintragen"});
+  const L=[["Versicherung",nm(c.ins)],["Kfz-Steuer (÷12)",nm(c.tax)/12],["TÜV + AU (÷24)",(c.hu==null?130:nm(c.hu))/24],["Sprit ("+(nm(c.cs)||0)+" L/100 km × "+(nm(c.fp)||0)+" €/L × "+kmt+" km)",fuel],["Verschleiß gesamt ("+ct(wl.reduce((t,x)=>t+x,0))+" ct/km × "+kmt+" km)",wear],["Rate / Leasing",nm(c.rate)],["Sonstiges",nm(c.oth)]];
+  const tot=L.reduce((t,x)=>t+x[1],0);
+  let h=L.map(x=>`<div class="cr"><span>${x[0]}</span><b>${eu(x[1])}</b></div>`).join("")+`<div class="cr t"><span>Gesamt pro Monat (€/Monat)</span><span>${eu(tot)}</span></div><div class="cr"><span>pro Jahr</span><b>${eu(tot*12)}</b></div>`;
+  if(km>0)h+=`<div class="cr"><span>pro km</span><b>${(tot/km*100).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})} ct</b></div>`;
+  if(km>0&&nm(c.cs)>0&&nm(c.fp)>0)h+=`<div class="cr"><span>Sprit auf 100 km</span><b>${eu(nm(c.cs)*nm(c.fp))}</b></div>`;
+  else h+=`<div class="meta" style="margin-top:6px">Tipp: Km pro Monat, Spritpreis und Verbrauch eintragen, dann wird der Sprit mitgerechnet.</div>`;
+  const spent=(S.items||[]).reduce((t,x)=>t+nm(x.c),0)+(S.parts||[]).reduce((t,x)=>t+nm(x.p),0);
+  const ds=[...(S.items||[]),...(S.parts||[])].map(x=>x.d).filter(Boolean).sort();
+  if(spent>0&&ds.length){const a=new Date(ds[0]+"T00:00:00"),n=NOW(),mo=Math.max(1,(n-a)/(30.44*864e5));h+=`<div class="meta" style="margin-top:8px">Zum Vergleich: Eingetragene Service- und Teilekosten bisher ${eu(spent)}, das sind ca. ${eu(spent/mo)} pro Monat (seit ${a.toLocaleDateString("de-DE")}).</div>`}
+  h+=`<div class="meta" style="margin-top:6px">Die Verschleißwerte sind grobe Richtwerte, kein Angebot. Wertverlust und Reparaturen außer der Rücklage sind nicht enthalten.</div>`;
+  $("coR").innerHTML=h;$("coSum").textContent=tot>0?"· "+eu(tot)+" / Monat":""}
+function drawParts(){S.parts=S.parts||[];const P=S.parts;
+  const eur=v=>Number(v).toLocaleString("de-DE",{minimumFractionDigits:2})+" €";
+  const sum=P.reduce((t,x)=>t+(+x.p||0),0);
+  $("psum").textContent=P.length?`${P.length} Teile · Gesamt ${eur(sum)}`:"Noch keine Teile eingetragen.";
+  $("plist").innerHTML=P.map((x,i)=>[x,i]).sort((a,b)=>(b[0].d||"").localeCompare(a[0].d||"")).map(([x,i])=>EP===i?`<div class="hl ped"><input id="e_n" placeholder="Teil" value="${esc(x.n)}"><input id="e_b" placeholder="Marke" value="${esc(x.b||"")}"><input id="e_a" placeholder="Artikelnummer" value="${esc(x.a||"")}"><div class="three"><div><label>Datum</label><input id="e_d" type="date" value="${x.d||""}"></div><div><label>Km</label><input id="e_k" type="number" inputmode="numeric" value="${x.k||""}"></div><div><label>Preis €</label><input id="e_p" type="number" inputmode="decimal" step="0.01" value="${x.p||""}"></div></div><input id="e_no" placeholder="Notiz" value="${esc(x.no||"")}"><div class="prow"><span></span><span><button class="link" onclick="EP=-1;drawParts()">Abbrechen</button> <button onclick="savePart(${i})">Speichern</button></span></div></div>`:`<div class="hl"><div class="ptap" onclick="editPart(${i})" style="cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${esc(x.n)}</b>${x.b?" · "+esc(x.b):""}<br><span class="meta">${x.a?"Art.-Nr. "+esc(x.a)+" · ":""}${x.d?fd(x.d):"ohne Datum"}${x.k?" · "+fmt(x.k)+" km":""}</span>${x.no?`<br><span class="meta">${esc(x.no)}</span>`:""}</div><div style="display:flex;align-items:center;gap:10px;white-space:nowrap">${x.p?`<b>${eur(x.p)}</b>`:""}<button class="link" onclick="event.stopPropagation();delPart(${i})" aria-label="Löschen">✕</button></div></div></div>`).join("")}
+let EP=-1;
+window.editPart=i=>{EP=i;drawParts()};
+window.savePart=i=>{const n=canon($("e_n").value);if(!n){$("e_n").focus();return}
+  Object.assign(S.parts[i],{n,b:canon($("e_b").value),a:canon($("e_a").value),d:$("e_d").value,k:+$("e_k").value||0,p:$("e_p").value,no:$("e_no").value.trim()});EP=-1;save();drawParts()};
+window.togPart=(i,v)=>{S.parts[i].v=v;save();drawParts()};
+window.delPart=i=>{EP=-1;S.parts.splice(i,1);save();drawParts()};
+$("pAdd").onclick=()=>{const n=canon($("pnm").value);if(!n){$("pnm").focus();return}
+  S.parts=S.parts||[];
+  S.parts.push({n,b:canon($("pbr").value),a:canon($("pnr").value),d:$("pdt").value,p:$("ppr").value,k:+$("pkm").value||0,no:$("pno").value.trim()});
+  ["pnm","pbr","pnr","ppr","pkm","pno"].forEach(i=>$(i).value="");save();drawParts();
+  const b=$("pAdd");b.textContent="Gespeichert ✓";setTimeout(()=>b.textContent="Teil speichern",1500)};
+$("pdt").value=iso(NOW());
+function esc2(s){return String(s).replace(/</g,"\\u003c")}
+function backupHTML(all){
+  const L=all?DB.list:[S];
+  const lines=L.map(c=>{const g={};(c.items||[]).forEach(x=>{(g[x.d||"Ohne Datum"]=g[x.d||"Ohne Datum"]||[]).push(x.n+(x.w?" ("+x.w+")":""))});
+    return "== "+(c.car||"Fahrzeug")+" · "+(c.km||0)+" km"+(c.tuv?" · TÜV bis "+c.tuv:"")+" ==\n"+Object.keys(g).sort().reverse().map(d=>d+": "+g[d].join(", ")).join("\n")+((c.parts||[]).length?"\nTeile:\n"+c.parts.map(p=>"- "+p.n+(p.b?" ("+p.b+")":"")+(p.a?" "+p.a:"")+(p.p?" · "+p.p+" €":"")).join("\n"):"")}).join("\n\n");
+  return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Auto-Service Backup</title></head><body style="font-family:system-ui;padding:16px"><h1>Auto-Service Backup</h1><p>Erstellt am '+new Date().toLocaleString("de-DE")+'. In der App: Fahrzeug wählen, ⋯ → Daten sichern / laden → Datei auswählen.</p><pre style="white-space:pre-wrap">'+esc(lines)+'</pre><script type="application/json" id="autoservice-data">'+esc2(JSON.stringify(all?DB:S))+'<\/script></body></html>'}
+function mergeInto(T,v){let n=0;T.items=T.items||[];T.parts=T.parts||[];T.pos=T.pos||[];T.iv=T.iv||{};T.pn=T.pn||{};
+  const key=x=>[x.n,x.d,x.k,x.w].join("|"),have=new Set(T.items.map(key));
+  (v.items||[]).forEach(x=>{if(!have.has(key(x))){T.items.push(x);have.add(key(x));n++}});
+  const pk=x=>[x.n,x.b,x.a,x.d,x.p].join("|"),hp=new Set(T.parts.map(pk));
+  (v.parts||[]).forEach(x=>{if(!hp.has(pk(x))){T.parts.push(x);hp.add(pk(x));n++}});
+  (v.pos||[]).forEach(x=>{if(!T.pos.includes(x))T.pos.push(x)});
+  Object.keys(v.iv||{}).forEach(k=>{if(!(k in T.iv))T.iv[k]=v.iv[k]});
+  Object.keys(v.pn||{}).forEach(k=>{if(!T.pn[k])T.pn[k]=v.pn[k]});
+  if(!T.co&&v.co)T.co=v.co;if(!T.auto&&v.auto)T.auto=v.auto;if(!T.car&&v.car)T.car=v.car;if(!T.tuv&&v.tuv)T.tuv=v.tuv;if(!T.brand&&v.brand)T.brand=v.brand;
+  if((+v.km||0)>(+T.km||0))T.km=+v.km;
+  T.items.forEach(x=>{if(x.n!=="Sonstiges"&&!T.pos.includes(x.n))T.pos.push(x.n)});return n}
+function closeBk(){$("bk").hidden=true}
+window.openBk=()=>{MENU=false;drawMenu();$("plP").hidden=true;$("bkH").textContent="Daten · "+(S.car||"Fahrzeug");$("bk").hidden=!$("bk").hidden;$("bkM").textContent="Es wird nichts gelöscht, es werden nur fehlende Einträge ergänzt."};
+$("bkX").onclick=closeBk;
+async function bkOut(all,f){const h=backupHTML(all),fn=(all?"auto-service-alle":"auto-service-"+(S.car||"fahrzeug").replace(/[^\wÄÖÜäöüß-]+/g,"-"))+".html",file=new File([h],fn,{type:"text/html"});
+  if(f==="copy"){$("bkT").value=h;try{await navigator.clipboard.writeText(h);$("bkM").textContent="Kopiert. Füge den Text in Notizen oder eine Mail ein."}catch(e){$("bkT").select();$("bkM").textContent="Text markiert, bitte kopieren."}return}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Auto-Service Backup"});$("bkM").textContent="Geteilt.";return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();$("bkM").textContent="Datei wird geladen. Klappt das nicht, nimm „Text kopieren“."}catch(e){$("bkM").textContent="Bitte „Text kopieren“ nutzen."}}
+$("bkSave").onclick=()=>bkOut(false);$("bkAllB").onclick=()=>bkOut(true);$("bkCopy").onclick=()=>bkOut(false,"copy");
+$("bkLoad").onclick=()=>{const t=$("bkT").value.trim();if(!t){$("bkM").textContent="Erst Text einfügen oder Datei wählen.";return}
+  try{let raw=t;const m=t.match(/<script type="application\/json" id="autoservice-data">([\s\S]*?)<\/script>/);if(m)raw=m[1];const j=JSON.parse(raw);let n=0,msg;
+    if(Array.isArray(j.items)){n=mergeInto(S,j);msg=n+" Einträge zu "+(S.car||"diesem Fahrzeug")+" hinzugefügt ✓"}
+    else if(j.list&&j.list.length){j.list.forEach(v=>{let T=DB.list.find(c=>c.car&&c.car===v.car);if(!T){T=EMPTY();DB.list.push(T)}n+=mergeInto(T,v)});msg=n+" Einträge ergänzt ✓ (nach Fahrzeugname zugeordnet)"}
+    else throw 0;
+    SEL=[];save();render();drawCl();$("bkT").value="";$("bkM").textContent=msg}catch(e){$("bkM").textContent="Das sieht nicht nach einem Backup aus."}};
+$("bkF").onchange=()=>{const f=$("bkF").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("bkT").value=r.result;$("bkLoad").click();$("bkF").value=""};r.readAsText(f)};
+document.addEventListener("click",e=>{const P=$("plP");if(!P.hidden&&!e.target.closest("#plP")&&!e.target.closest("#pl"))P.hidden=true});
+drawCl();
+render();
+
+$("undo").onclick=()=>{if(!UH.length)return;const j=UH.pop();try{DB=JSON.parse(j);S=DB.list[DB.cur]||DB.list[0];DB.cur=DB.list.indexOf(S);localStorage.setItem("autoservice",j)}catch(e){return}
+  UL=j;UT=0;SEL=[];if(typeof HE!=="undefined"){HE=-1;HD=-1}if(typeof EP!=="undefined")EP=-1;
+  MENU=false;["plP","bk","menuP"].forEach(id=>{const e=$(id);if(e)e.hidden=true});render();drawCl();undoBtn();toast("Schritt zurück ("+UH.length+" möglich)")};
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.addEventListener("dblclick",e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()},{passive:false});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoKm(true)});
+autoKm(false);render();
+UL=JSON.stringify(DB);UH=[];undoBtn();
+</script>
+</body>
+</html>

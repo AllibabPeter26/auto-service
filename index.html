@@ -223,6 +223,7 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
   <h2>Verlauf</h2>
   <div id="hist"></div>
 </main>
+<p class="meta" id="ver" style="text-align:center;margin:18px 0 8px;color:#d2d2d6">Version 26.12.2026 · Stand 3</p>
 <script>
 const DEF={"Öl + Filter":[8000,0],"Pollenfilter":[0,12],"Luftfilter":[0,12],"Benzinfilter":[30000,0],"Zündkerzen":[20000,36],"Bremsen reinigen":[0,12],"Kühlmittel G13":[0,60],"Kurbelgehäuseentlüftung (KGE)":[50000,72],"Bremsflüssigkeit":[0,24],"Getriebeöl":[60000,48],"TÜV / HU":[0,24],"Reifenwechsel":[0,6]};
 let S={car:"",km:0,items:[],iv:{}};let DB={cur:0,list:[S]};
@@ -476,6 +477,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoKm(tru
 autoKm(false);render();
 UL=JSON.stringify(DB);UH=[];undoBtn();
 </script>
-<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+const had=!!navigator.serviceWorker.controller;let rl=false;
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=true;location.reload()}});
+window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{}))}</script>
 </body>
 </html>
